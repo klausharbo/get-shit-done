@@ -1129,3 +1129,836 @@ gsd:CmdHelp a gsd:Command ;
     gsd:commandName "help" ;
     .
 #+end_src
+* File System Model
+To enable full repository reconstruction, the ontology models the physical file system: directories, files, and their contents.
+** Directory
+A Directory represents a folder in the repository hierarchy.
+
+#+begin_src ttl :tangle gsd-onto.ttl
+gsd:Directory a owl:Class ;
+    rdfs:label "directory" ;
+    rdfs:comment "A folder in the repository file system. Directories contain files and subdirectories, forming a tree structure rooted at the repository root." ;
+    .
+
+gsd:containsDirectory a owl:ObjectProperty ;
+    rdfs:label "contains directory" ;
+    rdfs:comment "Relates a parent directory to a child subdirectory." ;
+    rdfs:domain gsd:Directory ;
+    rdfs:range gsd:Directory ;
+    .
+gsd:containsFile a owl:ObjectProperty ;
+    rdfs:label "contains file" ;
+    rdfs:comment "Relates a directory to a file it contains." ;
+    rdfs:domain gsd:Directory ;
+    rdfs:range gsd:File ;
+    .
+gsd:parentDirectory a owl:ObjectProperty ;
+    rdfs:label "parent directory" ;
+    rdfs:comment "Relates a directory or file to its parent directory." ;
+    rdfs:domain owl:Thing ;
+    rdfs:range gsd:Directory ;
+    .
+
+gsd:directoryName a owl:DatatypeProperty ;
+    rdfs:label "directory name" ;
+    rdfs:comment "The name of the directory (not full path)." ;
+    rdfs:domain gsd:Directory ;
+    rdfs:range xsd:string ;
+    .
+gsd:relativePath a owl:DatatypeProperty ;
+    rdfs:label "relative path" ;
+    rdfs:comment "Path relative to repository root (e.g., 'commands/gsd')." ;
+    rdfs:domain owl:Thing ;
+    rdfs:range xsd:string ;
+    .
+#+end_src
+** File
+A File represents a single file in the repository with its name, path, content type, and actual content.
+
+#+begin_src ttl :tangle gsd-onto.ttl
+gsd:File a owl:Class ;
+    rdfs:label "file" ;
+    rdfs:comment "A file in the repository. Files have names, paths, content types, and content. Content may be stored inline (for text) or as base64 (for binary)." ;
+    .
+
+gsd:MarkdownFile a owl:Class ;
+    rdfs:subClassOf gsd:File ;
+    rdfs:label "markdown file" ;
+    rdfs:comment "A Markdown (.md) file containing structured documentation, commands, workflows, templates, or references." ;
+    .
+gsd:JsonFile a owl:Class ;
+    rdfs:subClassOf gsd:File ;
+    rdfs:label "JSON file" ;
+    rdfs:comment "A JSON file containing structured data (package.json, config.json)." ;
+    .
+gsd:JavaScriptFile a owl:Class ;
+    rdfs:subClassOf gsd:File ;
+    rdfs:label "JavaScript file" ;
+    rdfs:comment "A JavaScript (.js) file containing executable code." ;
+    .
+gsd:SvgFile a owl:Class ;
+    rdfs:subClassOf gsd:File ;
+    rdfs:label "SVG file" ;
+    rdfs:comment "A Scalable Vector Graphics file." ;
+    .
+gsd:TextFile a owl:Class ;
+    rdfs:subClassOf gsd:File ;
+    rdfs:label "text file" ;
+    rdfs:comment "A plain text file (LICENSE, .gitignore, etc.)." ;
+    .
+
+gsd:fileName a owl:DatatypeProperty ;
+    rdfs:label "file name" ;
+    rdfs:comment "The name of the file including extension (e.g., 'package.json')." ;
+    rdfs:domain gsd:File ;
+    rdfs:range xsd:string ;
+    .
+gsd:mimeType a owl:DatatypeProperty ;
+    rdfs:label "MIME type" ;
+    rdfs:comment "The MIME type of the file (e.g., 'text/markdown', 'application/json')." ;
+    rdfs:domain gsd:File ;
+    rdfs:range xsd:string ;
+    .
+gsd:fileContent a owl:DatatypeProperty ;
+    rdfs:label "file content" ;
+    rdfs:comment "The full content of the file as a string literal. For text files, stored directly; for binary, base64 encoded." ;
+    rdfs:domain gsd:File ;
+    rdfs:range xsd:string ;
+    .
+gsd:fileSize a owl:DatatypeProperty ;
+    rdfs:label "file size" ;
+    rdfs:comment "Size of the file in bytes." ;
+    rdfs:domain gsd:File ;
+    rdfs:range xsd:integer ;
+    .
+gsd:sha256 a owl:DatatypeProperty ;
+    rdfs:label "SHA-256" ;
+    rdfs:comment "SHA-256 hash of the file content for integrity verification." ;
+    rdfs:domain gsd:File ;
+    rdfs:range xsd:string ;
+    .
+#+end_src
+** Document Structure
+Markdown files in the GSD system have internal structure: YAML frontmatter, XML sections, and markdown headings.  This model captures that structure to enable reconstruction.
+
+#+begin_src ttl :tangle gsd-onto.ttl
+gsd:DocumentSection a owl:Class ;
+    rdfs:label "document section" ;
+    rdfs:comment "A structural section within a document (frontmatter, XML block, markdown heading)." ;
+    .
+gsd:YamlFrontmatter a owl:Class ;
+    rdfs:subClassOf gsd:DocumentSection ;
+    rdfs:label "YAML frontmatter" ;
+    rdfs:comment "The YAML metadata block at the start of a markdown file, delimited by ---. Contains description, allowed-tools, argument-hint." ;
+    .
+gsd:XmlSection a owl:Class ;
+    rdfs:subClassOf gsd:DocumentSection ;
+    rdfs:label "XML section" ;
+    rdfs:comment "An XML-tagged section within a document (e.g., <objective>, <process>, <task>)." ;
+    .
+gsd:MarkdownHeading a owl:Class ;
+    rdfs:subClassOf gsd:DocumentSection ;
+    rdfs:label "markdown heading" ;
+    rdfs:comment "A markdown heading (H1-H6) that structures the document." ;
+    .
+
+gsd:hasSection a owl:ObjectProperty ;
+    rdfs:label "has section" ;
+    rdfs:comment "Relates a document to its structural sections." ;
+    rdfs:domain gsd:MarkdownFile ;
+    rdfs:range gsd:DocumentSection ;
+    .
+gsd:containsSection a owl:ObjectProperty ;
+    rdfs:label "contains section" ;
+    rdfs:comment "Relates a parent section to nested child sections." ;
+    rdfs:domain gsd:DocumentSection ;
+    rdfs:range gsd:DocumentSection ;
+    .
+gsd:sectionOrder a owl:DatatypeProperty ;
+    rdfs:label "section order" ;
+    rdfs:comment "The ordinal position of a section within its parent (1, 2, 3...)." ;
+    rdfs:domain gsd:DocumentSection ;
+    rdfs:range xsd:integer ;
+    .
+
+gsd:tagName a owl:DatatypeProperty ;
+    rdfs:label "tag name" ;
+    rdfs:comment "The XML tag name (e.g., 'objective', 'task', 'process')." ;
+    rdfs:domain gsd:XmlSection ;
+    rdfs:range xsd:string ;
+    .
+gsd:tagAttributes a owl:DatatypeProperty ;
+    rdfs:label "tag attributes" ;
+    rdfs:comment "XML attributes as a JSON object string (e.g., '{\"type\": \"auto\", \"name\": \"Setup\"}')." ;
+    rdfs:domain gsd:XmlSection ;
+    rdfs:range xsd:string ;
+    .
+gsd:headingLevel a owl:DatatypeProperty ;
+    rdfs:label "heading level" ;
+    rdfs:comment "The heading level (1-6 corresponding to H1-H6)." ;
+    rdfs:domain gsd:MarkdownHeading ;
+    rdfs:range xsd:integer ;
+    .
+gsd:headingText a owl:DatatypeProperty ;
+    rdfs:label "heading text" ;
+    rdfs:comment "The text content of the heading." ;
+    rdfs:domain gsd:MarkdownHeading ;
+    rdfs:range xsd:string ;
+    .
+gsd:sectionContent a owl:DatatypeProperty ;
+    rdfs:label "section content" ;
+    rdfs:comment "The text content within a section (between tags or under heading)." ;
+    rdfs:domain gsd:DocumentSection ;
+    rdfs:range xsd:string ;
+    .
+#+end_src
+** Package Metadata
+The package.json file contains npm package metadata that defines how the system is distributed.
+
+#+begin_src ttl :tangle gsd-onto.ttl
+gsd:NpmPackage a owl:Class ;
+    rdfs:label "npm package" ;
+    rdfs:comment "An npm package definition from package.json, containing name, version, dependencies, and distribution metadata." ;
+    .
+
+gsd:hasPackage a owl:ObjectProperty ;
+    rdfs:label "has package" ;
+    rdfs:comment "Relates the repository root to its npm package definition." ;
+    rdfs:domain gsd:Directory ;
+    rdfs:range gsd:NpmPackage ;
+    .
+gsd:hasBinEntry a owl:ObjectProperty ;
+    rdfs:label "has bin entry" ;
+    rdfs:comment "Relates an npm package to the file that serves as its executable entry point." ;
+    rdfs:domain gsd:NpmPackage ;
+    rdfs:range gsd:File ;
+    .
+gsd:includesPath a owl:ObjectProperty ;
+    rdfs:label "includes path" ;
+    rdfs:comment "Relates an npm package to directories/files included in distribution." ;
+    rdfs:domain gsd:NpmPackage ;
+    rdfs:range owl:Thing ;
+    .
+
+gsd:packageName a owl:DatatypeProperty ;
+    rdfs:label "package name" ;
+    rdfs:comment "The npm package name (e.g., 'get-shit-done-cc')." ;
+    rdfs:domain gsd:NpmPackage ;
+    rdfs:range xsd:string ;
+    .
+gsd:packageVersion a owl:DatatypeProperty ;
+    rdfs:label "package version" ;
+    rdfs:comment "Semantic version string (e.g., '1.2.10')." ;
+    rdfs:domain gsd:NpmPackage ;
+    rdfs:range xsd:string ;
+    .
+gsd:packageDescription a owl:DatatypeProperty ;
+    rdfs:label "package description" ;
+    rdfs:comment "Human-readable description of the package." ;
+    rdfs:domain gsd:NpmPackage ;
+    rdfs:range xsd:string ;
+    .
+gsd:packageAuthor a owl:DatatypeProperty ;
+    rdfs:label "package author" ;
+    rdfs:comment "The author of the package." ;
+    rdfs:domain gsd:NpmPackage ;
+    rdfs:range xsd:string ;
+    .
+gsd:packageLicense a owl:DatatypeProperty ;
+    rdfs:label "package license" ;
+    rdfs:comment "The license identifier (e.g., 'MIT')." ;
+    rdfs:domain gsd:NpmPackage ;
+    rdfs:range xsd:string ;
+    .
+gsd:repositoryUrl a owl:DatatypeProperty ;
+    rdfs:label "repository URL" ;
+    rdfs:comment "Git repository URL." ;
+    rdfs:domain gsd:NpmPackage ;
+    rdfs:range xsd:anyURI ;
+    .
+gsd:nodeEngineVersion a owl:DatatypeProperty ;
+    rdfs:label "node engine version" ;
+    rdfs:comment "Minimum required Node.js version (e.g., '>=16.7.0')." ;
+    rdfs:domain gsd:NpmPackage ;
+    rdfs:range xsd:string ;
+    .
+gsd:keywords a owl:DatatypeProperty ;
+    rdfs:label "keywords" ;
+    rdfs:comment "Package keywords as comma-separated string." ;
+    rdfs:domain gsd:NpmPackage ;
+    rdfs:range xsd:string ;
+    .
+#+end_src
+** File-to-Concept Relationships
+These properties link physical files to the conceptual entities they define.
+
+#+begin_src ttl :tangle gsd-onto.ttl
+gsd:definesCommand a owl:ObjectProperty ;
+    rdfs:label "defines command" ;
+    rdfs:comment "Relates a command markdown file to the Command it defines." ;
+    rdfs:domain gsd:MarkdownFile ;
+    rdfs:range gsd:Command ;
+    .
+gsd:definesWorkflow a owl:ObjectProperty ;
+    rdfs:label "defines workflow" ;
+    rdfs:comment "Relates a workflow markdown file to the Workflow it defines." ;
+    rdfs:domain gsd:MarkdownFile ;
+    rdfs:range gsd:Workflow ;
+    .
+gsd:definesTemplate a owl:ObjectProperty ;
+    rdfs:label "defines template" ;
+    rdfs:comment "Relates a template file to the Template it defines." ;
+    rdfs:domain gsd:File ;
+    rdfs:range gsd:Template ;
+    .
+gsd:definesReference a owl:ObjectProperty ;
+    rdfs:label "defines reference" ;
+    rdfs:comment "Relates a reference markdown file to the Reference it defines." ;
+    rdfs:domain gsd:MarkdownFile ;
+    rdfs:range gsd:Reference ;
+    .
+gsd:referencesPath a owl:ObjectProperty ;
+    rdfs:label "references path" ;
+    rdfs:comment "Indicates that a document references another file via @path syntax." ;
+    rdfs:domain gsd:MarkdownFile ;
+    rdfs:range gsd:File ;
+    .
+#+end_src
+* Repository Structure
+This section defines the directory hierarchy of the GSD repository as individuals.
+** Directories
+
+#+begin_src ttl :tangle gsd-onto.ttl
+gsd:DirRoot a gsd:Directory ;
+    rdfs:label "/" ;
+    rdfs:comment "Repository root directory." ;
+    gsd:directoryName "get-shit-done" ;
+    gsd:relativePath "" ;
+    .
+gsd:DirBin a gsd:Directory ;
+    rdfs:label "/bin" ;
+    gsd:directoryName "bin" ;
+    gsd:relativePath "bin" ;
+    gsd:parentDirectory gsd:DirRoot ;
+    .
+gsd:DirAssets a gsd:Directory ;
+    rdfs:label "/assets" ;
+    gsd:directoryName "assets" ;
+    gsd:relativePath "assets" ;
+    gsd:parentDirectory gsd:DirRoot ;
+    .
+gsd:DirCommands a gsd:Directory ;
+    rdfs:label "/commands" ;
+    gsd:directoryName "commands" ;
+    gsd:relativePath "commands" ;
+    gsd:parentDirectory gsd:DirRoot ;
+    .
+gsd:DirCommandsGsd a gsd:Directory ;
+    rdfs:label "/commands/gsd" ;
+    gsd:directoryName "gsd" ;
+    gsd:relativePath "commands/gsd" ;
+    gsd:parentDirectory gsd:DirCommands ;
+    .
+gsd:DirGetShitDone a gsd:Directory ;
+    rdfs:label "/get-shit-done" ;
+    gsd:directoryName "get-shit-done" ;
+    gsd:relativePath "get-shit-done" ;
+    gsd:parentDirectory gsd:DirRoot ;
+    .
+gsd:DirReferences a gsd:Directory ;
+    rdfs:label "/get-shit-done/references" ;
+    gsd:directoryName "references" ;
+    gsd:relativePath "get-shit-done/references" ;
+    gsd:parentDirectory gsd:DirGetShitDone ;
+    .
+gsd:DirTemplates a gsd:Directory ;
+    rdfs:label "/get-shit-done/templates" ;
+    gsd:directoryName "templates" ;
+    gsd:relativePath "get-shit-done/templates" ;
+    gsd:parentDirectory gsd:DirGetShitDone ;
+    .
+gsd:DirWorkflows a gsd:Directory ;
+    rdfs:label "/get-shit-done/workflows" ;
+    gsd:directoryName "workflows" ;
+    gsd:relativePath "get-shit-done/workflows" ;
+    gsd:parentDirectory gsd:DirGetShitDone ;
+    .
+
+gsd:DirRoot gsd:containsDirectory gsd:DirBin, gsd:DirAssets, gsd:DirCommands, gsd:DirGetShitDone .
+gsd:DirCommands gsd:containsDirectory gsd:DirCommandsGsd .
+gsd:DirGetShitDone gsd:containsDirectory gsd:DirReferences, gsd:DirTemplates, gsd:DirWorkflows .
+#+end_src
+** File Inventory (Metadata Only)
+This section lists all files with their metadata.  Full file contents are in Appendix A.
+
+#+begin_src ttl :tangle gsd-onto.ttl
+gsd:FilePackageJson a gsd:JsonFile ;
+    rdfs:label "package.json" ;
+    gsd:fileName "package.json" ;
+    gsd:relativePath "package.json" ;
+    gsd:mimeType "application/json" ;
+    gsd:parentDirectory gsd:DirRoot ;
+    .
+gsd:FileReadme a gsd:MarkdownFile ;
+    rdfs:label "README.md" ;
+    gsd:fileName "README.md" ;
+    gsd:relativePath "README.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirRoot ;
+    .
+gsd:FileLicense a gsd:TextFile ;
+    rdfs:label "LICENSE" ;
+    gsd:fileName "LICENSE" ;
+    gsd:relativePath "LICENSE" ;
+    gsd:mimeType "text/plain" ;
+    gsd:parentDirectory gsd:DirRoot ;
+    .
+gsd:FileGitignore a gsd:TextFile ;
+    rdfs:label ".gitignore" ;
+    gsd:fileName ".gitignore" ;
+    gsd:relativePath ".gitignore" ;
+    gsd:mimeType "text/plain" ;
+    gsd:parentDirectory gsd:DirRoot ;
+    .
+gsd:FileInstallJs a gsd:JavaScriptFile ;
+    rdfs:label "install.js" ;
+    gsd:fileName "install.js" ;
+    gsd:relativePath "bin/install.js" ;
+    gsd:mimeType "application/javascript" ;
+    gsd:parentDirectory gsd:DirBin ;
+    .
+gsd:FileTerminalSvg a gsd:SvgFile ;
+    rdfs:label "terminal.svg" ;
+    gsd:fileName "terminal.svg" ;
+    gsd:relativePath "assets/terminal.svg" ;
+    gsd:mimeType "image/svg+xml" ;
+    gsd:parentDirectory gsd:DirAssets ;
+    .
+
+gsd:FileCmdAddPhase a gsd:MarkdownFile ;
+    rdfs:label "add-phase.md" ;
+    gsd:fileName "add-phase.md" ;
+    gsd:relativePath "commands/gsd/add-phase.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirCommandsGsd ;
+    gsd:definesCommand gsd:CmdAddPhase ;
+    .
+gsd:FileCmdCompleteMilestone a gsd:MarkdownFile ;
+    rdfs:label "complete-milestone.md" ;
+    gsd:fileName "complete-milestone.md" ;
+    gsd:relativePath "commands/gsd/complete-milestone.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirCommandsGsd ;
+    gsd:definesCommand gsd:CmdCompleteMilestone ;
+    .
+gsd:FileCmdConsiderIssues a gsd:MarkdownFile ;
+    rdfs:label "consider-issues.md" ;
+    gsd:fileName "consider-issues.md" ;
+    gsd:relativePath "commands/gsd/consider-issues.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirCommandsGsd ;
+    gsd:definesCommand gsd:CmdConsiderIssues ;
+    .
+gsd:FileCmdCreateRoadmap a gsd:MarkdownFile ;
+    rdfs:label "create-roadmap.md" ;
+    gsd:fileName "create-roadmap.md" ;
+    gsd:relativePath "commands/gsd/create-roadmap.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirCommandsGsd ;
+    gsd:definesCommand gsd:CmdCreateRoadmap ;
+    .
+gsd:FileCmdDiscussMilestone a gsd:MarkdownFile ;
+    rdfs:label "discuss-milestone.md" ;
+    gsd:fileName "discuss-milestone.md" ;
+    gsd:relativePath "commands/gsd/discuss-milestone.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirCommandsGsd ;
+    gsd:definesCommand gsd:CmdDiscussMilestone ;
+    .
+gsd:FileCmdDiscussPhase a gsd:MarkdownFile ;
+    rdfs:label "discuss-phase.md" ;
+    gsd:fileName "discuss-phase.md" ;
+    gsd:relativePath "commands/gsd/discuss-phase.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirCommandsGsd ;
+    gsd:definesCommand gsd:CmdDiscussPhase ;
+    .
+gsd:FileCmdExecutePlan a gsd:MarkdownFile ;
+    rdfs:label "execute-plan.md" ;
+    gsd:fileName "execute-plan.md" ;
+    gsd:relativePath "commands/gsd/execute-plan.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirCommandsGsd ;
+    gsd:definesCommand gsd:CmdExecutePlan ;
+    .
+gsd:FileCmdHelp a gsd:MarkdownFile ;
+    rdfs:label "help.md" ;
+    gsd:fileName "help.md" ;
+    gsd:relativePath "commands/gsd/help.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirCommandsGsd ;
+    gsd:definesCommand gsd:CmdHelp ;
+    .
+gsd:FileCmdInsertPhase a gsd:MarkdownFile ;
+    rdfs:label "insert-phase.md" ;
+    gsd:fileName "insert-phase.md" ;
+    gsd:relativePath "commands/gsd/insert-phase.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirCommandsGsd ;
+    gsd:definesCommand gsd:CmdInsertPhase ;
+    .
+gsd:FileCmdListPhaseAssumptions a gsd:MarkdownFile ;
+    rdfs:label "list-phase-assumptions.md" ;
+    gsd:fileName "list-phase-assumptions.md" ;
+    gsd:relativePath "commands/gsd/list-phase-assumptions.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirCommandsGsd ;
+    gsd:definesCommand gsd:CmdListPhaseAssumptions ;
+    .
+gsd:FileCmdNewMilestone a gsd:MarkdownFile ;
+    rdfs:label "new-milestone.md" ;
+    gsd:fileName "new-milestone.md" ;
+    gsd:relativePath "commands/gsd/new-milestone.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirCommandsGsd ;
+    gsd:definesCommand gsd:CmdNewMilestone ;
+    .
+gsd:FileCmdNewProject a gsd:MarkdownFile ;
+    rdfs:label "new-project.md" ;
+    gsd:fileName "new-project.md" ;
+    gsd:relativePath "commands/gsd/new-project.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirCommandsGsd ;
+    gsd:definesCommand gsd:CmdNewProject ;
+    .
+gsd:FileCmdPauseWork a gsd:MarkdownFile ;
+    rdfs:label "pause-work.md" ;
+    gsd:fileName "pause-work.md" ;
+    gsd:relativePath "commands/gsd/pause-work.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirCommandsGsd ;
+    gsd:definesCommand gsd:CmdPauseWork ;
+    .
+gsd:FileCmdPlanPhase a gsd:MarkdownFile ;
+    rdfs:label "plan-phase.md" ;
+    gsd:fileName "plan-phase.md" ;
+    gsd:relativePath "commands/gsd/plan-phase.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirCommandsGsd ;
+    gsd:definesCommand gsd:CmdPlanPhase ;
+    .
+gsd:FileCmdProgress a gsd:MarkdownFile ;
+    rdfs:label "progress.md" ;
+    gsd:fileName "progress.md" ;
+    gsd:relativePath "commands/gsd/progress.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirCommandsGsd ;
+    gsd:definesCommand gsd:CmdProgress ;
+    .
+gsd:FileCmdResearchPhase a gsd:MarkdownFile ;
+    rdfs:label "research-phase.md" ;
+    gsd:fileName "research-phase.md" ;
+    gsd:relativePath "commands/gsd/research-phase.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirCommandsGsd ;
+    gsd:definesCommand gsd:CmdResearchPhase ;
+    .
+gsd:FileCmdResearchProject a gsd:MarkdownFile ;
+    rdfs:label "research-project.md" ;
+    gsd:fileName "research-project.md" ;
+    gsd:relativePath "commands/gsd/research-project.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirCommandsGsd ;
+    gsd:definesCommand gsd:CmdResearchProject ;
+    .
+gsd:FileCmdResumeWork a gsd:MarkdownFile ;
+    rdfs:label "resume-work.md" ;
+    gsd:fileName "resume-work.md" ;
+    gsd:relativePath "commands/gsd/resume-work.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirCommandsGsd ;
+    gsd:definesCommand gsd:CmdResumeWork ;
+    .
+
+gsd:FileRefCheckpoints a gsd:MarkdownFile ;
+    rdfs:label "checkpoints.md" ;
+    gsd:fileName "checkpoints.md" ;
+    gsd:relativePath "get-shit-done/references/checkpoints.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirReferences ;
+    .
+gsd:FileRefCliAutomation a gsd:MarkdownFile ;
+    rdfs:label "cli-automation.md" ;
+    gsd:fileName "cli-automation.md" ;
+    gsd:relativePath "get-shit-done/references/cli-automation.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirReferences ;
+    .
+gsd:FileRefGitIntegration a gsd:MarkdownFile ;
+    rdfs:label "git-integration.md" ;
+    gsd:fileName "git-integration.md" ;
+    gsd:relativePath "get-shit-done/references/git-integration.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirReferences ;
+    .
+gsd:FileRefPlanFormat a gsd:MarkdownFile ;
+    rdfs:label "plan-format.md" ;
+    gsd:fileName "plan-format.md" ;
+    gsd:relativePath "get-shit-done/references/plan-format.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirReferences ;
+    .
+gsd:FileRefPrinciples a gsd:MarkdownFile ;
+    rdfs:label "principles.md" ;
+    gsd:fileName "principles.md" ;
+    gsd:relativePath "get-shit-done/references/principles.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirReferences ;
+    .
+gsd:FileRefQuestioning a gsd:MarkdownFile ;
+    rdfs:label "questioning.md" ;
+    gsd:fileName "questioning.md" ;
+    gsd:relativePath "get-shit-done/references/questioning.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirReferences ;
+    .
+gsd:FileRefResearchPitfalls a gsd:MarkdownFile ;
+    rdfs:label "research-pitfalls.md" ;
+    gsd:fileName "research-pitfalls.md" ;
+    gsd:relativePath "get-shit-done/references/research-pitfalls.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirReferences ;
+    .
+gsd:FileRefResearchSubagentPrompts a gsd:MarkdownFile ;
+    rdfs:label "research-subagent-prompts.md" ;
+    gsd:fileName "research-subagent-prompts.md" ;
+    gsd:relativePath "get-shit-done/references/research-subagent-prompts.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirReferences ;
+    .
+gsd:FileRefScopeEstimation a gsd:MarkdownFile ;
+    rdfs:label "scope-estimation.md" ;
+    gsd:fileName "scope-estimation.md" ;
+    gsd:relativePath "get-shit-done/references/scope-estimation.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirReferences ;
+    .
+
+gsd:FileTplConfigJson a gsd:JsonFile ;
+    rdfs:label "config.json (template)" ;
+    gsd:fileName "config.json" ;
+    gsd:relativePath "get-shit-done/templates/config.json" ;
+    gsd:mimeType "application/json" ;
+    gsd:parentDirectory gsd:DirTemplates ;
+    .
+gsd:FileTplContext a gsd:MarkdownFile ;
+    rdfs:label "context.md (template)" ;
+    gsd:fileName "context.md" ;
+    gsd:relativePath "get-shit-done/templates/context.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirTemplates ;
+    .
+gsd:FileTplContinueHere a gsd:MarkdownFile ;
+    rdfs:label "continue-here.md (template)" ;
+    gsd:fileName "continue-here.md" ;
+    gsd:relativePath "get-shit-done/templates/continue-here.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirTemplates ;
+    .
+gsd:FileTplDiscovery a gsd:MarkdownFile ;
+    rdfs:label "discovery.md (template)" ;
+    gsd:fileName "discovery.md" ;
+    gsd:relativePath "get-shit-done/templates/discovery.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirTemplates ;
+    .
+gsd:FileTplIssues a gsd:MarkdownFile ;
+    rdfs:label "issues.md (template)" ;
+    gsd:fileName "issues.md" ;
+    gsd:relativePath "get-shit-done/templates/issues.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirTemplates ;
+    .
+gsd:FileTplMilestoneArchive a gsd:MarkdownFile ;
+    rdfs:label "milestone-archive.md (template)" ;
+    gsd:fileName "milestone-archive.md" ;
+    gsd:relativePath "get-shit-done/templates/milestone-archive.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirTemplates ;
+    .
+gsd:FileTplMilestone a gsd:MarkdownFile ;
+    rdfs:label "milestone.md (template)" ;
+    gsd:fileName "milestone.md" ;
+    gsd:relativePath "get-shit-done/templates/milestone.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirTemplates ;
+    .
+gsd:FileTplPhasePrompt a gsd:MarkdownFile ;
+    rdfs:label "phase-prompt.md (template)" ;
+    gsd:fileName "phase-prompt.md" ;
+    gsd:relativePath "get-shit-done/templates/phase-prompt.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirTemplates ;
+    .
+gsd:FileTplProjectResearch a gsd:MarkdownFile ;
+    rdfs:label "project-research.md (template)" ;
+    gsd:fileName "project-research.md" ;
+    gsd:relativePath "get-shit-done/templates/project-research.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirTemplates ;
+    .
+gsd:FileTplProject a gsd:MarkdownFile ;
+    rdfs:label "project.md (template)" ;
+    gsd:fileName "project.md" ;
+    gsd:relativePath "get-shit-done/templates/project.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirTemplates ;
+    .
+gsd:FileTplResearch a gsd:MarkdownFile ;
+    rdfs:label "research.md (template)" ;
+    gsd:fileName "research.md" ;
+    gsd:relativePath "get-shit-done/templates/research.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirTemplates ;
+    .
+gsd:FileTplRoadmap a gsd:MarkdownFile ;
+    rdfs:label "roadmap.md (template)" ;
+    gsd:fileName "roadmap.md" ;
+    gsd:relativePath "get-shit-done/templates/roadmap.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirTemplates ;
+    .
+gsd:FileTplState a gsd:MarkdownFile ;
+    rdfs:label "state.md (template)" ;
+    gsd:fileName "state.md" ;
+    gsd:relativePath "get-shit-done/templates/state.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirTemplates ;
+    .
+gsd:FileTplSummary a gsd:MarkdownFile ;
+    rdfs:label "summary.md (template)" ;
+    gsd:fileName "summary.md" ;
+    gsd:relativePath "get-shit-done/templates/summary.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirTemplates ;
+    .
+
+gsd:FileWfCompleteMilestone a gsd:MarkdownFile ;
+    rdfs:label "complete-milestone.md (workflow)" ;
+    gsd:fileName "complete-milestone.md" ;
+    gsd:relativePath "get-shit-done/workflows/complete-milestone.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirWorkflows ;
+    .
+gsd:FileWfCreateMilestone a gsd:MarkdownFile ;
+    rdfs:label "create-milestone.md (workflow)" ;
+    gsd:fileName "create-milestone.md" ;
+    gsd:relativePath "get-shit-done/workflows/create-milestone.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirWorkflows ;
+    .
+gsd:FileWfCreateRoadmap a gsd:MarkdownFile ;
+    rdfs:label "create-roadmap.md (workflow)" ;
+    gsd:fileName "create-roadmap.md" ;
+    gsd:relativePath "get-shit-done/workflows/create-roadmap.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirWorkflows ;
+    .
+gsd:FileWfDiscoveryPhase a gsd:MarkdownFile ;
+    rdfs:label "discovery-phase.md (workflow)" ;
+    gsd:fileName "discovery-phase.md" ;
+    gsd:relativePath "get-shit-done/workflows/discovery-phase.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirWorkflows ;
+    .
+gsd:FileWfDiscussMilestone a gsd:MarkdownFile ;
+    rdfs:label "discuss-milestone.md (workflow)" ;
+    gsd:fileName "discuss-milestone.md" ;
+    gsd:relativePath "get-shit-done/workflows/discuss-milestone.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirWorkflows ;
+    .
+gsd:FileWfDiscussPhase a gsd:MarkdownFile ;
+    rdfs:label "discuss-phase.md (workflow)" ;
+    gsd:fileName "discuss-phase.md" ;
+    gsd:relativePath "get-shit-done/workflows/discuss-phase.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirWorkflows ;
+    .
+gsd:FileWfExecutePhase a gsd:MarkdownFile ;
+    rdfs:label "execute-phase.md (workflow)" ;
+    gsd:fileName "execute-phase.md" ;
+    gsd:relativePath "get-shit-done/workflows/execute-phase.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirWorkflows ;
+    .
+gsd:FileWfListPhaseAssumptions a gsd:MarkdownFile ;
+    rdfs:label "list-phase-assumptions.md (workflow)" ;
+    gsd:fileName "list-phase-assumptions.md" ;
+    gsd:relativePath "get-shit-done/workflows/list-phase-assumptions.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirWorkflows ;
+    .
+gsd:FileWfPlanPhase a gsd:MarkdownFile ;
+    rdfs:label "plan-phase.md (workflow)" ;
+    gsd:fileName "plan-phase.md" ;
+    gsd:relativePath "get-shit-done/workflows/plan-phase.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirWorkflows ;
+    .
+gsd:FileWfResearchPhase a gsd:MarkdownFile ;
+    rdfs:label "research-phase.md (workflow)" ;
+    gsd:fileName "research-phase.md" ;
+    gsd:relativePath "get-shit-done/workflows/research-phase.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirWorkflows ;
+    .
+gsd:FileWfResearchProject a gsd:MarkdownFile ;
+    rdfs:label "research-project.md (workflow)" ;
+    gsd:fileName "research-project.md" ;
+    gsd:relativePath "get-shit-done/workflows/research-project.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirWorkflows ;
+    .
+gsd:FileWfResumeProject a gsd:MarkdownFile ;
+    rdfs:label "resume-project.md (workflow)" ;
+    gsd:fileName "resume-project.md" ;
+    gsd:relativePath "get-shit-done/workflows/resume-project.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirWorkflows ;
+    .
+gsd:FileWfTransition a gsd:MarkdownFile ;
+    rdfs:label "transition.md (workflow)" ;
+    gsd:fileName "transition.md" ;
+    gsd:relativePath "get-shit-done/workflows/transition.md" ;
+    gsd:mimeType "text/markdown" ;
+    gsd:parentDirectory gsd:DirWorkflows ;
+    .
+
+gsd:DirRoot gsd:containsFile gsd:FilePackageJson, gsd:FileReadme, gsd:FileLicense, gsd:FileGitignore .
+gsd:DirBin gsd:containsFile gsd:FileInstallJs .
+gsd:DirAssets gsd:containsFile gsd:FileTerminalSvg .
+gsd:DirCommandsGsd gsd:containsFile gsd:FileCmdAddPhase, gsd:FileCmdCompleteMilestone, gsd:FileCmdConsiderIssues, gsd:FileCmdCreateRoadmap, gsd:FileCmdDiscussMilestone, gsd:FileCmdDiscussPhase, gsd:FileCmdExecutePlan, gsd:FileCmdHelp, gsd:FileCmdInsertPhase, gsd:FileCmdListPhaseAssumptions, gsd:FileCmdNewMilestone, gsd:FileCmdNewProject, gsd:FileCmdPauseWork, gsd:FileCmdPlanPhase, gsd:FileCmdProgress, gsd:FileCmdResearchPhase, gsd:FileCmdResearchProject, gsd:FileCmdResumeWork .
+gsd:DirReferences gsd:containsFile gsd:FileRefCheckpoints, gsd:FileRefCliAutomation, gsd:FileRefGitIntegration, gsd:FileRefPlanFormat, gsd:FileRefPrinciples, gsd:FileRefQuestioning, gsd:FileRefResearchPitfalls, gsd:FileRefResearchSubagentPrompts, gsd:FileRefScopeEstimation .
+gsd:DirTemplates gsd:containsFile gsd:FileTplConfigJson, gsd:FileTplContext, gsd:FileTplContinueHere, gsd:FileTplDiscovery, gsd:FileTplIssues, gsd:FileTplMilestoneArchive, gsd:FileTplMilestone, gsd:FileTplPhasePrompt, gsd:FileTplProjectResearch, gsd:FileTplProject, gsd:FileTplResearch, gsd:FileTplRoadmap, gsd:FileTplState, gsd:FileTplSummary .
+gsd:DirWorkflows gsd:containsFile gsd:FileWfCompleteMilestone, gsd:FileWfCreateMilestone, gsd:FileWfCreateRoadmap, gsd:FileWfDiscoveryPhase, gsd:FileWfDiscussMilestone, gsd:FileWfDiscussPhase, gsd:FileWfExecutePhase, gsd:FileWfListPhaseAssumptions, gsd:FileWfPlanPhase, gsd:FileWfResearchPhase, gsd:FileWfResearchProject, gsd:FileWfResumeProject, gsd:FileWfTransition .
+#+end_src
+** Package Definition
+
+#+begin_src ttl :tangle gsd-onto.ttl
+gsd:GsdPackage a gsd:NpmPackage ;
+    rdfs:label "get-shit-done-cc" ;
+    gsd:packageName "get-shit-done-cc" ;
+    gsd:packageVersion "1.2.10" ;
+    gsd:packageDescription "A meta-prompting, context engineering and spec-driven development system for Claude Code by TÂCHES." ;
+    gsd:packageAuthor "TÂCHES" ;
+    gsd:packageLicense "MIT" ;
+    gsd:repositoryUrl <https://github.com/glittercowboy/get-shit-done.git> ;
+    gsd:nodeEngineVersion ">=16.7.0" ;
+    gsd:keywords "claude, claude-code, ai, meta-prompting, context-engineering, spec-driven-development" ;
+    gsd:hasBinEntry gsd:FileInstallJs ;
+    gsd:includesPath gsd:DirBin, gsd:DirCommands, gsd:DirGetShitDone ;
+    .
+
+gsd:DirRoot gsd:hasPackage gsd:GsdPackage .
+#+end_src
