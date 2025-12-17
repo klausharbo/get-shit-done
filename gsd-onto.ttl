@@ -1,0 +1,970 @@
+@prefix gsd: <https://gsd.dev/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+gsd: a owl:Ontology ;
+    rdfs:label "Get Shit Done Ontology" ;
+    rdfs:comment "A descriptive ontology for the GSD (Get Shit Done) workflow system — a spec-driven development framework for Claude Code that orchestrates project planning, context engineering, and execution tracking through hierarchical artifacts and state machines." ;
+    owl:versionInfo "0.1.0" ;
+    dcterms:creator "Claude Code" ;
+    .
+
+gsd:Project a owl:Class ;
+    rdfs:label "project" ;
+    rdfs:comment "The top-level container for all work, representing a complete idea or product being built. Captures vision, problem statement, scope, and constraints. A project progresses through milestones, each containing phases of development work." ;
+    skos:scopeNote """A Project artifact includes:
+- Name and vision statement
+- Problem being solved
+- Scope boundaries (in/out)
+- Technical constraints
+- Success criteria
+- Key decisions made""" ;
+    .
+
+gsd:containsMilestone a owl:ObjectProperty ;
+    rdfs:label "contains milestone" ;
+    rdfs:comment "Relates a Project to the Milestones it contains. A project has one or more milestones representing versioned releases." ;
+    rdfs:domain gsd:Project ;
+    rdfs:range gsd:Milestone ;
+    .
+gsd:hasRoadmap a owl:ObjectProperty ;
+    rdfs:label "has roadmap" ;
+    rdfs:comment "Relates a Project to its Roadmap document, which describes the phase structure and progress." ;
+    rdfs:domain gsd:Project ;
+    rdfs:range gsd:Roadmap ;
+    .
+gsd:hasState a owl:ObjectProperty ;
+    rdfs:label "has state" ;
+    rdfs:comment "Relates a Project to its State document, the living memory that tracks position, decisions, and session continuity." ;
+    rdfs:domain gsd:Project ;
+    rdfs:range gsd:State ;
+    .
+
+gsd:projectName a owl:DatatypeProperty ;
+    rdfs:label "project name" ;
+    rdfs:comment "The human-readable name identifying the project." ;
+    rdfs:domain gsd:Project ;
+    rdfs:range xsd:string ;
+    .
+gsd:projectStatus a owl:DatatypeProperty ;
+    rdfs:label "project status" ;
+    rdfs:comment "The current lifecycle status of the project: greenfield, brownfield, active, or archived." ;
+    rdfs:domain gsd:Project ;
+    rdfs:range xsd:string ;
+    .
+gsd:version a owl:DatatypeProperty ;
+    rdfs:label "version" ;
+    rdfs:comment "The current semantic version of the project (e.g., v1.0, v1.1, v2.0)." ;
+    rdfs:domain gsd:Project ;
+    rdfs:range xsd:string ;
+    .
+gsd:vision a owl:DatatypeProperty ;
+    rdfs:label "vision" ;
+    rdfs:comment "Executive summary describing what is being built and why it matters." ;
+    rdfs:domain gsd:Project ;
+    rdfs:range xsd:string ;
+    .
+
+gsd:Milestone a owl:Class ;
+    rdfs:label "milestone" ;
+    rdfs:comment "A numbered release or iteration within a project, typically containing 3-6 phases. Each milestone delivers a coherent set of capabilities and is versioned semantically (v1.0, v1.1, v2.0)." ;
+    .
+
+gsd:containsPhase a owl:ObjectProperty ;
+    rdfs:label "contains phase" ;
+    rdfs:comment "Relates a Milestone to the Phases it contains. Phases are executed in sequence within a milestone." ;
+    rdfs:domain gsd:Milestone ;
+    rdfs:range gsd:Phase ;
+    .
+gsd:nextMilestone a owl:ObjectProperty ;
+    rdfs:label "next milestone" ;
+    rdfs:comment "Links a milestone to its successor in the project timeline." ;
+    rdfs:domain gsd:Milestone ;
+    rdfs:range gsd:Milestone ;
+    .
+gsd:partOfProject a owl:ObjectProperty ;
+    rdfs:label "part of project" ;
+    rdfs:comment "Relates a Milestone to the Project it belongs to." ;
+    rdfs:domain gsd:Milestone ;
+    rdfs:range gsd:Project ;
+    owl:inverseOf gsd:containsMilestone ;
+    .
+gsd:previousMilestone a owl:ObjectProperty ;
+    rdfs:label "previous milestone" ;
+    rdfs:comment "Links a milestone to its predecessor in the project timeline." ;
+    rdfs:domain gsd:Milestone ;
+    rdfs:range gsd:Milestone ;
+    owl:inverseOf gsd:nextMilestone ;
+    .
+
+gsd:completedAt a owl:DatatypeProperty ;
+    rdfs:label "completed at" ;
+    rdfs:comment "ISO 8601 timestamp when the entity was completed." ;
+    rdfs:domain owl:Thing ;
+    rdfs:range xsd:dateTime ;
+    .
+gsd:createdAt a owl:DatatypeProperty ;
+    rdfs:label "created at" ;
+    rdfs:comment "ISO 8601 timestamp when the entity was created." ;
+    rdfs:domain owl:Thing ;
+    rdfs:range xsd:dateTime ;
+    .
+gsd:goal a owl:DatatypeProperty ;
+    rdfs:label "goal" ;
+    rdfs:comment "A concise statement of what this milestone or phase aims to deliver." ;
+    rdfs:domain owl:Thing ;
+    rdfs:range xsd:string ;
+    .
+gsd:milestoneStatus a owl:DatatypeProperty ;
+    rdfs:label "milestone status" ;
+    rdfs:comment "The current state of a milestone: not-started, in-progress, complete, or archived." ;
+    rdfs:domain gsd:Milestone ;
+    rdfs:range xsd:string ;
+    .
+
+gsd:Phase a owl:Class ;
+    rdfs:label "phase" ;
+    rdfs:comment "A coherent chunk of work within a milestone that delivers a specific capability or component. Phases are numbered sequentially (1, 2, 3) or with decimals for urgent insertions (2.1, 2.2). Each phase contains one or more executable Plans." ;
+    skos:scopeNote """Phase states:
+- not-started: Phase defined but work not begun
+- planning: Discussing vision or creating plans
+- in-progress: Executing plans
+- complete: All plans executed successfully
+- deferred: Postponed to future milestone""" ;
+    .
+
+gsd:containsPlan a owl:ObjectProperty ;
+    rdfs:label "contains plan" ;
+    rdfs:comment "Relates a Phase to the Plans it contains. Plans are executed sequentially within a phase." ;
+    rdfs:domain gsd:Phase ;
+    rdfs:range gsd:Plan ;
+    .
+gsd:dependsOnPhase a owl:ObjectProperty ;
+    rdfs:label "depends on phase" ;
+    rdfs:comment "Indicates that this phase requires a previous phase to be complete before it can begin." ;
+    rdfs:domain gsd:Phase ;
+    rdfs:range gsd:Phase ;
+    .
+gsd:hasContext a owl:ObjectProperty ;
+    rdfs:label "has context" ;
+    rdfs:comment "Relates a Phase to its Context document, which captures the user's vision for the phase." ;
+    rdfs:domain gsd:Phase ;
+    rdfs:range gsd:Context ;
+    .
+gsd:hasDiscovery a owl:ObjectProperty ;
+    rdfs:label "has discovery" ;
+    rdfs:comment "Relates a Phase to its Discovery document containing research findings." ;
+    rdfs:domain gsd:Phase ;
+    rdfs:range gsd:Discovery ;
+    .
+gsd:partOfMilestone a owl:ObjectProperty ;
+    rdfs:label "part of milestone" ;
+    rdfs:comment "Relates a Phase to the Milestone it belongs to." ;
+    rdfs:domain gsd:Phase ;
+    rdfs:range gsd:Milestone ;
+    owl:inverseOf gsd:containsPhase ;
+    .
+
+gsd:phaseNumber a owl:DatatypeProperty ;
+    rdfs:label "phase number" ;
+    rdfs:comment "The sequential number of the phase within its milestone. May be an integer (1, 2, 3) or decimal for insertions (2.1, 2.2)." ;
+    rdfs:domain gsd:Phase ;
+    rdfs:range xsd:string ;
+    .
+gsd:phaseName a owl:DatatypeProperty ;
+    rdfs:label "phase name" ;
+    rdfs:comment "Human-readable name for the phase (e.g., 'Authentication Foundation')." ;
+    rdfs:domain gsd:Phase ;
+    rdfs:range xsd:string ;
+    .
+gsd:phaseSlug a owl:DatatypeProperty ;
+    rdfs:label "phase slug" ;
+    rdfs:comment "Kebab-case identifier used in directory names (e.g., 'authentication-foundation')." ;
+    rdfs:domain gsd:Phase ;
+    rdfs:range xsd:string ;
+    .
+gsd:phaseStatus a owl:DatatypeProperty ;
+    rdfs:label "phase status" ;
+    rdfs:comment "The current state of a phase: not-started, planning, in-progress, complete, or deferred." ;
+    rdfs:domain gsd:Phase ;
+    rdfs:range xsd:string ;
+    .
+gsd:researchNeeded a owl:DatatypeProperty ;
+    rdfs:label "research needed" ;
+    rdfs:comment "Boolean indicating whether this phase requires ecosystem research before planning." ;
+    rdfs:domain gsd:Phase ;
+    rdfs:range xsd:boolean ;
+    .
+
+gsd:Plan a owl:Class ;
+    rdfs:label "plan" ;
+    rdfs:comment "A detailed, executable set of instructions for completing part of a phase. Contains 2-3 tasks following 'aggressive atomicity' principle. Plans are the unit of execution, designed to be completed by a subagent with fresh context." ;
+    skos:scopeNote """A Plan document includes:
+- Objective: What and why
+- Context: @file references to load
+- Tasks: 2-3 specific actions with verify/done criteria
+- Verification: Overall phase checks
+- Success criteria: Measurable completion
+- Output: SUMMARY.md specification""" ;
+    .
+
+gsd:containsTask a owl:ObjectProperty ;
+    rdfs:label "contains task" ;
+    rdfs:comment "Relates a Plan to the Tasks it contains. A plan typically has 2-3 tasks." ;
+    rdfs:domain gsd:Plan ;
+    rdfs:range gsd:Task ;
+    .
+gsd:hasSummary a owl:ObjectProperty ;
+    rdfs:label "has summary" ;
+    rdfs:comment "Relates a Plan to its Summary document, created after execution completes." ;
+    rdfs:domain gsd:Plan ;
+    rdfs:range gsd:Summary ;
+    .
+gsd:partOfPhase a owl:ObjectProperty ;
+    rdfs:label "part of phase" ;
+    rdfs:comment "Relates a Plan to the Phase it belongs to." ;
+    rdfs:domain gsd:Plan ;
+    rdfs:range gsd:Phase ;
+    owl:inverseOf gsd:containsPlan ;
+    .
+gsd:referencesFile a owl:ObjectProperty ;
+    rdfs:label "references file" ;
+    rdfs:comment "Indicates that a Plan or Workflow loads a file for context (via @file syntax)." ;
+    rdfs:domain owl:Thing ;
+    rdfs:range gsd:Artifact ;
+    .
+
+gsd:executionStrategy a owl:DatatypeProperty ;
+    rdfs:label "execution strategy" ;
+    rdfs:comment "How the plan should be executed: fully-autonomous (no checkpoints), segmented (verify-only checkpoints), or decision-dependent (has decision checkpoints)." ;
+    rdfs:domain gsd:Plan ;
+    rdfs:range xsd:string ;
+    .
+gsd:objective a owl:DatatypeProperty ;
+    rdfs:label "objective" ;
+    rdfs:comment "A clear statement of what the plan accomplishes and why." ;
+    rdfs:domain gsd:Plan ;
+    rdfs:range xsd:string ;
+    .
+gsd:planNumber a owl:DatatypeProperty ;
+    rdfs:label "plan number" ;
+    rdfs:comment "Sequential number of the plan within its phase (e.g., 01, 02)." ;
+    rdfs:domain gsd:Plan ;
+    rdfs:range xsd:integer ;
+    .
+
+gsd:Task a owl:Class ;
+    rdfs:label "task" ;
+    rdfs:comment "The atomic unit of work within a Plan. Tasks may be automatic (type='auto') or require human interaction (type='checkpoint:*'). Each task specifies files, actions, verification, and done criteria." ;
+    skos:scopeNote """Task types:
+- auto: Fully automated, no human interaction
+- checkpoint:human-verify: Pause for user to verify work
+- checkpoint:human-action: User must perform action (rare)
+- checkpoint:decision: User must make architectural choice""" ;
+    .
+
+gsd:followsTask a owl:ObjectProperty ;
+    rdfs:label "follows task" ;
+    rdfs:comment "Indicates that this task comes after another task in the execution sequence." ;
+    rdfs:domain gsd:Task ;
+    rdfs:range gsd:Task ;
+    .
+gsd:modifiesFile a owl:ObjectProperty ;
+    rdfs:label "modifies file" ;
+    rdfs:comment "Indicates that a task creates or modifies a specific file." ;
+    rdfs:domain gsd:Task ;
+    rdfs:range rdfs:Resource ;
+    .
+gsd:partOfPlan a owl:ObjectProperty ;
+    rdfs:label "part of plan" ;
+    rdfs:comment "Relates a Task to the Plan it belongs to." ;
+    rdfs:domain gsd:Task ;
+    rdfs:range gsd:Plan ;
+    owl:inverseOf gsd:containsTask ;
+    .
+gsd:precedesTask a owl:ObjectProperty ;
+    rdfs:label "precedes task" ;
+    rdfs:comment "Indicates that this task comes before another task in the execution sequence." ;
+    rdfs:domain gsd:Task ;
+    rdfs:range gsd:Task ;
+    owl:inverseOf gsd:followsTask ;
+    .
+
+gsd:action a owl:DatatypeProperty ;
+    rdfs:label "action" ;
+    rdfs:comment "Specific implementation instructions for the task, including what to do and what to avoid." ;
+    rdfs:domain gsd:Task ;
+    rdfs:range xsd:string ;
+    .
+gsd:doneCriteria a owl:DatatypeProperty ;
+    rdfs:label "done criteria" ;
+    rdfs:comment "Measurable acceptance criteria that define when the task is complete." ;
+    rdfs:domain gsd:Task ;
+    rdfs:range xsd:string ;
+    .
+gsd:taskName a owl:DatatypeProperty ;
+    rdfs:label "task name" ;
+    rdfs:comment "Action-oriented name describing what the task does." ;
+    rdfs:domain gsd:Task ;
+    rdfs:range xsd:string ;
+    .
+gsd:taskType a owl:DatatypeProperty ;
+    rdfs:label "task type" ;
+    rdfs:comment "The type of task: auto, checkpoint:human-verify, checkpoint:human-action, or checkpoint:decision." ;
+    rdfs:domain gsd:Task ;
+    rdfs:range xsd:string ;
+    .
+gsd:verify a owl:DatatypeProperty ;
+    rdfs:label "verify" ;
+    rdfs:comment "Command or check to verify the task was completed correctly." ;
+    rdfs:domain gsd:Task ;
+    rdfs:range xsd:string ;
+    .
+
+gsd:Artifact a owl:Class ;
+    rdfs:label "artifact" ;
+    rdfs:comment "Abstract base class for all GSD documents. Artifacts are files produced and consumed by the workflow, stored in the .planning/ directory hierarchy." ;
+    .
+
+gsd:filePath a owl:DatatypeProperty ;
+    rdfs:label "file path" ;
+    rdfs:comment "The relative path to the artifact file within the project (e.g., '.planning/PROJECT.md')." ;
+    rdfs:domain gsd:Artifact ;
+    rdfs:range xsd:string ;
+    .
+gsd:updatedAt a owl:DatatypeProperty ;
+    rdfs:label "updated at" ;
+    rdfs:comment "ISO 8601 timestamp when the artifact was last modified." ;
+    rdfs:domain gsd:Artifact ;
+    rdfs:range xsd:dateTime ;
+    .
+
+gsd:Roadmap a owl:Class ;
+    rdfs:subClassOf gsd:Artifact ;
+    rdfs:label "roadmap" ;
+    rdfs:comment "The master plan document describing all phases in sequence, their structure, dependencies, and progress. Serves as the authoritative source for phase ordering and milestone status." ;
+    skos:scopeNote """Roadmap sections:
+- Overview: Journey description
+- Domain expertise: Required skill paths
+- Phases: Ordered phase definitions
+- Progress table: Status tracking""" ;
+    .
+
+gsd:overview a owl:DatatypeProperty ;
+    rdfs:label "overview" ;
+    rdfs:comment "Paragraph describing the overall journey from start to completion." ;
+    rdfs:domain gsd:Roadmap ;
+    rdfs:range xsd:string ;
+    .
+
+gsd:State a owl:Class ;
+    rdfs:subClassOf gsd:Artifact ;
+    rdfs:label "state" ;
+    rdfs:comment "The living memory document that spans all phases and sessions. Tracks current position, accumulated decisions, deferred issues, performance metrics, and session continuity. Enables seamless context restoration across Claude Code sessions." ;
+    skos:scopeNote """State sections:
+- Project summary (immutable copy)
+- Current position (phase/plan/status)
+- Performance metrics (velocity, trends)
+- Accumulated context (decisions, issues, blockers)
+- Project alignment status
+- Session continuity info""" ;
+    .
+
+gsd:currentPhase a owl:DatatypeProperty ;
+    rdfs:label "current phase" ;
+    rdfs:comment "The phase number currently being worked on." ;
+    rdfs:domain gsd:State ;
+    rdfs:range xsd:string ;
+    .
+gsd:currentPlan a owl:DatatypeProperty ;
+    rdfs:label "current plan" ;
+    rdfs:comment "The plan number currently being executed within the current phase." ;
+    rdfs:domain gsd:State ;
+    rdfs:range xsd:integer ;
+    .
+gsd:progressPercentage a owl:DatatypeProperty ;
+    rdfs:label "progress percentage" ;
+    rdfs:comment "Overall completion percentage calculated from completed plans vs total plans." ;
+    rdfs:domain gsd:State ;
+    rdfs:range xsd:decimal ;
+    .
+
+gsd:Summary a owl:Class ;
+    rdfs:subClassOf gsd:Artifact ;
+    rdfs:label "summary" ;
+    rdfs:comment "Documents the results of executing a Plan. Captures accomplishments, files modified, decisions made, deviations handled, and readiness for next steps. Created immediately after plan execution completes." ;
+    skos:scopeNote """Summary sections:
+- Title (substantive one-liner)
+- Duration and timestamps
+- Accomplishments list
+- Files created/modified
+- Decisions made
+- Deviations from plan
+- Issues encountered
+- Next phase readiness""" ;
+    .
+
+gsd:summarizesPlan a owl:ObjectProperty ;
+    rdfs:label "summarizes plan" ;
+    rdfs:comment "Relates a Summary to the Plan whose execution it documents." ;
+    rdfs:domain gsd:Summary ;
+    rdfs:range gsd:Plan ;
+    owl:inverseOf gsd:hasSummary ;
+    .
+
+gsd:accomplishments a owl:DatatypeProperty ;
+    rdfs:label "accomplishments" ;
+    rdfs:comment "List of key outcomes achieved during plan execution." ;
+    rdfs:domain gsd:Summary ;
+    rdfs:range xsd:string ;
+    .
+gsd:deviationsCount a owl:DatatypeProperty ;
+    rdfs:label "deviations count" ;
+    rdfs:comment "Number of deviations from the original plan that were handled during execution." ;
+    rdfs:domain gsd:Summary ;
+    rdfs:range xsd:integer ;
+    .
+gsd:duration a owl:DatatypeProperty ;
+    rdfs:label "duration" ;
+    rdfs:comment "Time taken to execute the plan (e.g., '28 min', '1h 15m')." ;
+    rdfs:domain gsd:Summary ;
+    rdfs:range xsd:string ;
+    .
+gsd:filesModifiedCount a owl:DatatypeProperty ;
+    rdfs:label "files modified count" ;
+    rdfs:comment "Number of files created or modified during plan execution." ;
+    rdfs:domain gsd:Summary ;
+    rdfs:range xsd:integer ;
+    .
+gsd:title a owl:DatatypeProperty ;
+    rdfs:label "title" ;
+    rdfs:comment "Substantive one-liner describing the outcome (not generic like 'phase complete')." ;
+    rdfs:domain gsd:Summary ;
+    rdfs:range xsd:string ;
+    .
+
+gsd:Context a owl:Class ;
+    rdfs:subClassOf gsd:Artifact ;
+    rdfs:label "context" ;
+    rdfs:comment "Captures the user's vision for a phase before planning begins. Records essentials, boundaries, and specific implementation ideas. Created by the discuss-phase workflow." ;
+    .
+
+gsd:informsPlan a owl:ObjectProperty ;
+    rdfs:label "informs plan" ;
+    rdfs:comment "Indicates that a Context or Discovery document provides input for Plan creation." ;
+    rdfs:domain gsd:Artifact ;
+    rdfs:range gsd:Plan ;
+    .
+
+gsd:boundaries a owl:DatatypeProperty ;
+    rdfs:label "boundaries" ;
+    rdfs:comment "What is explicitly out of scope for this phase." ;
+    rdfs:domain gsd:Context ;
+    rdfs:range xsd:string ;
+    .
+gsd:essentials a owl:DatatypeProperty ;
+    rdfs:label "essentials" ;
+    rdfs:comment "Core non-negotiable requirements for the phase." ;
+    rdfs:domain gsd:Context ;
+    rdfs:range xsd:string ;
+    .
+gsd:phaseVision a owl:DatatypeProperty ;
+    rdfs:label "phase vision" ;
+    rdfs:comment "User's description of how they imagine the phase working." ;
+    rdfs:domain gsd:Context ;
+    rdfs:range xsd:string ;
+    .
+
+gsd:Discovery a owl:Class ;
+    rdfs:subClassOf gsd:Artifact ;
+    rdfs:label "discovery" ;
+    rdfs:comment "Contains technical research findings for a phase: recommended libraries, architecture patterns, common pitfalls, and implementation examples. Created by research-phase workflow." ;
+    .
+
+gsd:architecture a owl:DatatypeProperty ;
+    rdfs:label "architecture" ;
+    rdfs:comment "Recommended architectural patterns for the phase." ;
+    rdfs:domain gsd:Discovery ;
+    rdfs:range xsd:string ;
+    .
+gsd:ecosystem a owl:DatatypeProperty ;
+    rdfs:label "ecosystem" ;
+    rdfs:comment "Recommended libraries and frameworks for the phase." ;
+    rdfs:domain gsd:Discovery ;
+    rdfs:range xsd:string ;
+    .
+gsd:pitfalls a owl:DatatypeProperty ;
+    rdfs:label "pitfalls" ;
+    rdfs:comment "Common mistakes and anti-patterns to avoid." ;
+    rdfs:domain gsd:Discovery ;
+    rdfs:range xsd:string ;
+    .
+
+gsd:Issue a owl:Class ;
+    rdfs:subClassOf gsd:Artifact ;
+    rdfs:label "issue" ;
+    rdfs:comment "A deferred enhancement discovered during execution but not addressed immediately. Tracked in ISSUES.md with unique identifiers (ISS-001, ISS-002...). May be closed when addressed in later phases." ;
+    skos:scopeNote """Issue states:
+- open: Discovered, not yet addressed
+- closed: Resolved in a later phase""" ;
+    .
+
+gsd:discoveredInPlan a owl:ObjectProperty ;
+    rdfs:label "discovered in plan" ;
+    rdfs:comment "Relates an Issue to the Plan during whose execution it was discovered." ;
+    rdfs:domain gsd:Issue ;
+    rdfs:range gsd:Plan ;
+    .
+
+gsd:effort a owl:DatatypeProperty ;
+    rdfs:label "effort" ;
+    rdfs:comment "Estimated effort to address the issue: quick, medium, or substantial." ;
+    rdfs:domain gsd:Issue ;
+    rdfs:range xsd:string ;
+    .
+gsd:impact a owl:DatatypeProperty ;
+    rdfs:label "impact" ;
+    rdfs:comment "Severity of the issue: low, medium, or high." ;
+    rdfs:domain gsd:Issue ;
+    rdfs:range xsd:string ;
+    .
+gsd:issueId a owl:DatatypeProperty ;
+    rdfs:label "issue ID" ;
+    rdfs:comment "Unique identifier for the issue (e.g., ISS-001, ISS-002)." ;
+    rdfs:domain gsd:Issue ;
+    rdfs:range xsd:string ;
+    .
+gsd:issueStatus a owl:DatatypeProperty ;
+    rdfs:label "issue status" ;
+    rdfs:comment "Current state of the issue: open or closed." ;
+    rdfs:domain gsd:Issue ;
+    rdfs:range xsd:string ;
+    .
+gsd:issueType a owl:DatatypeProperty ;
+    rdfs:label "issue type" ;
+    rdfs:comment "Category of the issue: performance, refactoring, UX, testing, documentation, or accessibility." ;
+    rdfs:domain gsd:Issue ;
+    rdfs:range xsd:string ;
+    .
+gsd:resolution a owl:DatatypeProperty ;
+    rdfs:label "resolution" ;
+    rdfs:comment "How the issue was resolved (if closed)." ;
+    rdfs:domain gsd:Issue ;
+    rdfs:range xsd:string ;
+    .
+
+gsd:ContinueHere a owl:Class ;
+    rdfs:subClassOf gsd:Artifact ;
+    rdfs:label "continue here" ;
+    rdfs:comment "Session handoff artifact created when pausing work mid-phase. Captures current state, completed and remaining work, blockers, and specific next action to resume. Enables seamless session restoration." ;
+    .
+
+gsd:enablesResume a owl:ObjectProperty ;
+    rdfs:label "enables resume" ;
+    rdfs:comment "Indicates that a ContinueHere document enables resumption of a specific Phase." ;
+    rdfs:domain gsd:ContinueHere ;
+    rdfs:range gsd:Phase ;
+    .
+
+gsd:completedWork a owl:DatatypeProperty ;
+    rdfs:label "completed work" ;
+    rdfs:comment "Description of work already completed before pausing." ;
+    rdfs:domain gsd:ContinueHere ;
+    rdfs:range xsd:string ;
+    .
+gsd:nextAction a owl:DatatypeProperty ;
+    rdfs:label "next action" ;
+    rdfs:comment "Specific first action to take when resuming work." ;
+    rdfs:domain gsd:ContinueHere ;
+    rdfs:range xsd:string ;
+    .
+gsd:remainingWork a owl:DatatypeProperty ;
+    rdfs:label "remaining work" ;
+    rdfs:comment "Description of work still to be completed." ;
+    rdfs:domain gsd:ContinueHere ;
+    rdfs:range xsd:string ;
+    .
+
+gsd:Command a owl:Class ;
+    rdfs:label "command" ;
+    rdfs:comment "An interactive slash command invoked via /gsd:command-name. Commands route to workflows, specify permitted tools, and define success criteria. They are the user-facing interface to the GSD system." ;
+    skos:scopeNote """Command structure:
+- description: What it does
+- argument-hint: Expected arguments
+- allowed-tools: Permitted tool list
+- objective: What it accomplishes
+- execution-context: @file references
+- success-criteria: Completion definition""" ;
+    .
+
+gsd:invokesWorkflow a owl:ObjectProperty ;
+    rdfs:label "invokes workflow" ;
+    rdfs:comment "Relates a Command to the Workflow it executes." ;
+    rdfs:domain gsd:Command ;
+    rdfs:range gsd:Workflow ;
+    .
+gsd:createsEntity a owl:ObjectProperty ;
+    rdfs:label "creates entity" ;
+    rdfs:comment "Indicates that a Command creates instances of a particular entity type." ;
+    rdfs:domain gsd:Command ;
+    rdfs:range owl:Class ;
+    .
+gsd:updatesEntity a owl:ObjectProperty ;
+    rdfs:label "updates entity" ;
+    rdfs:comment "Indicates that a Command modifies instances of a particular entity type." ;
+    rdfs:domain gsd:Command ;
+    rdfs:range owl:Class ;
+    .
+
+gsd:allowedTools a owl:DatatypeProperty ;
+    rdfs:label "allowed tools" ;
+    rdfs:comment "List of tools the command is permitted to use (e.g., Read, Write, Bash, Task)." ;
+    rdfs:domain gsd:Command ;
+    rdfs:range xsd:string ;
+    .
+gsd:argumentHint a owl:DatatypeProperty ;
+    rdfs:label "argument hint" ;
+    rdfs:comment "Hint showing expected arguments (e.g., '[phase]', '[path-to-PLAN.md]')." ;
+    rdfs:domain gsd:Command ;
+    rdfs:range xsd:string ;
+    .
+gsd:commandName a owl:DatatypeProperty ;
+    rdfs:label "command name" ;
+    rdfs:comment "The identifier used to invoke the command (e.g., 'new-project', 'plan-phase')." ;
+    rdfs:domain gsd:Command ;
+    rdfs:range xsd:string ;
+    .
+gsd:description a owl:DatatypeProperty ;
+    rdfs:label "description" ;
+    rdfs:comment "Brief description of what the command does." ;
+    rdfs:domain owl:Thing ;
+    rdfs:range xsd:string ;
+    .
+
+gsd:Workflow a owl:Class ;
+    rdfs:label "workflow" ;
+    rdfs:comment "Internal process template containing step-by-step logic for command execution. Defines decision gates, error handling, and entity manipulation sequences. Workflows are not user-facing but power the commands." ;
+    .
+
+gsd:invokedByCommand a owl:ObjectProperty ;
+    rdfs:label "invoked by command" ;
+    rdfs:comment "Relates a Workflow to the Command that uses it." ;
+    rdfs:domain gsd:Workflow ;
+    rdfs:range gsd:Command ;
+    owl:inverseOf gsd:invokesWorkflow ;
+    .
+gsd:manipulatesEntity a owl:ObjectProperty ;
+    rdfs:label "manipulates entity" ;
+    rdfs:comment "Indicates that a Workflow creates or modifies instances of a particular entity type." ;
+    rdfs:domain gsd:Workflow ;
+    rdfs:range owl:Class ;
+    .
+gsd:usesTemplate a owl:ObjectProperty ;
+    rdfs:label "uses template" ;
+    rdfs:comment "Relates a Workflow to the Templates it uses for artifact generation." ;
+    rdfs:domain gsd:Workflow ;
+    rdfs:range gsd:Template ;
+    .
+
+gsd:purpose a owl:DatatypeProperty ;
+    rdfs:label "purpose" ;
+    rdfs:comment "Statement of what the workflow accomplishes." ;
+    rdfs:domain gsd:Workflow ;
+    rdfs:range xsd:string ;
+    .
+gsd:workflowName a owl:DatatypeProperty ;
+    rdfs:label "workflow name" ;
+    rdfs:comment "Identifier for the workflow (e.g., 'plan-phase', 'execute-phase')." ;
+    rdfs:domain gsd:Workflow ;
+    rdfs:range xsd:string ;
+    .
+
+gsd:Template a owl:Class ;
+    rdfs:label "template" ;
+    rdfs:comment "File generator pattern used to create new artifacts. Defines sections, placeholders, guidelines, and examples for consistent artifact creation across the workflow." ;
+    .
+
+gsd:generatesArtifact a owl:ObjectProperty ;
+    rdfs:label "generates artifact" ;
+    rdfs:comment "Indicates that a Template is used to generate instances of a particular artifact type." ;
+    rdfs:domain gsd:Template ;
+    rdfs:range owl:Class ;
+    .
+
+gsd:templateName a owl:DatatypeProperty ;
+    rdfs:label "template name" ;
+    rdfs:comment "Identifier for the template (e.g., 'project.md', 'summary.md')." ;
+    rdfs:domain gsd:Template ;
+    rdfs:range xsd:string ;
+    .
+
+gsd:Reference a owl:Class ;
+    rdfs:label "reference" ;
+    rdfs:comment "Reusable guidance documentation that informs workflows. Contains best practices, rules, and patterns loaded as context during command execution." ;
+    .
+
+gsd:informsWorkflow a owl:ObjectProperty ;
+    rdfs:label "informs workflow" ;
+    rdfs:comment "Indicates that a Reference provides guidance for a particular Workflow." ;
+    rdfs:domain gsd:Reference ;
+    rdfs:range gsd:Workflow ;
+    .
+
+gsd:referenceName a owl:DatatypeProperty ;
+    rdfs:label "reference name" ;
+    rdfs:comment "Identifier for the reference (e.g., 'principles', 'checkpoints', 'deviation-rules')." ;
+    rdfs:domain gsd:Reference ;
+    rdfs:range xsd:string ;
+    .
+
+gsd:DeviationRule a owl:Class ;
+    rdfs:label "deviation rule" ;
+    rdfs:comment "A rule that determines how to handle work discovered during execution that was not in the original plan. The five rules form a decision framework: auto-fix bugs, auto-add critical, auto-fix blockers, ask about architectural, and log enhancements." ;
+    .
+
+gsd:appliesDeviationRule a owl:ObjectProperty ;
+    rdfs:label "applies deviation rule" ;
+    rdfs:comment "Indicates that a deviation encountered during execution was handled by a specific rule." ;
+    rdfs:domain gsd:Summary ;
+    rdfs:range gsd:DeviationRule ;
+    .
+
+gsd:rulePriority a owl:DatatypeProperty ;
+    rdfs:label "rule priority" ;
+    rdfs:comment "The priority order of the deviation rule (1-5, where 4 requires user intervention)." ;
+    rdfs:domain gsd:DeviationRule ;
+    rdfs:range xsd:integer ;
+    .
+gsd:ruleAction a owl:DatatypeProperty ;
+    rdfs:label "rule action" ;
+    rdfs:comment "What action to take when this rule applies: fix-immediately, add-immediately, ask-user, or log-for-later." ;
+    rdfs:domain gsd:DeviationRule ;
+    rdfs:range xsd:string ;
+    .
+gsd:ruleTrigger a owl:DatatypeProperty ;
+    rdfs:label "rule trigger" ;
+    rdfs:comment "The condition that triggers this deviation rule." ;
+    rdfs:domain gsd:DeviationRule ;
+    rdfs:range xsd:string ;
+    .
+
+gsd:ExecutionStrategy a owl:Class ;
+    rdfs:label "execution strategy" ;
+    rdfs:comment "Determines how a plan is executed based on checkpoint analysis. Strategies optimize for context freshness (subagents) vs decision continuity (main context)." ;
+    skos:scopeNote """Strategies:
+- fully-autonomous: No checkpoints, single subagent executes all
+- segmented: Verify-only checkpoints, subagents per segment
+- decision-dependent: Decision checkpoints, main context throughout""" ;
+    .
+
+gsd:usesStrategy a owl:ObjectProperty ;
+    rdfs:label "uses strategy" ;
+    rdfs:comment "Relates a Plan to the ExecutionStrategy used to execute it." ;
+    rdfs:domain gsd:Plan ;
+    rdfs:range gsd:ExecutionStrategy ;
+    .
+
+gsd:strategyName a owl:DatatypeProperty ;
+    rdfs:label "strategy name" ;
+    rdfs:comment "Identifier for the execution strategy." ;
+    rdfs:domain gsd:ExecutionStrategy ;
+    rdfs:range xsd:string ;
+    .
+gsd:usesSubagents a owl:DatatypeProperty ;
+    rdfs:label "uses subagents" ;
+    rdfs:comment "Whether this strategy spawns subagents for execution." ;
+    rdfs:domain gsd:ExecutionStrategy ;
+    rdfs:range xsd:boolean ;
+    .
+
+gsd:TaskTypeAuto a gsd:Task ;
+    rdfs:label "auto" ;
+    rdfs:comment "Fully automated task requiring no human interaction." ;
+    .
+gsd:TaskTypeHumanVerify a gsd:Task ;
+    rdfs:label "checkpoint:human-verify" ;
+    rdfs:comment "Checkpoint where user verifies automated work before continuing." ;
+    .
+gsd:TaskTypeHumanAction a gsd:Task ;
+    rdfs:label "checkpoint:human-action" ;
+    rdfs:comment "Rare checkpoint where user must perform an action that cannot be automated (e.g., 2FA, email confirmation)." ;
+    .
+gsd:TaskTypeDecision a gsd:Task ;
+    rdfs:label "checkpoint:decision" ;
+    rdfs:comment "Checkpoint where user must make an architectural or design decision." ;
+    .
+
+gsd:Rule1AutoFixBugs a gsd:DeviationRule ;
+    rdfs:label "Rule 1: Auto-fix bugs" ;
+    rdfs:comment "Fix bugs immediately without asking. Bugs are incorrect behavior, errors, or security vulnerabilities that must be fixed for correct operation." ;
+    gsd:rulePriority 1 ;
+    gsd:ruleAction "fix-immediately" ;
+    gsd:ruleTrigger "Code doesn't work as intended" ;
+    .
+gsd:Rule2AutoAddCritical a gsd:DeviationRule ;
+    rdfs:label "Rule 2: Auto-add critical" ;
+    rdfs:comment "Add missing critical functionality immediately. Critical means required for correctness, security, or basic operation (error handling, validation, auth checks)." ;
+    gsd:rulePriority 2 ;
+    gsd:ruleAction "add-immediately" ;
+    gsd:ruleTrigger "Code missing essential features for correctness/security" ;
+    .
+gsd:Rule3AutoFixBlockers a gsd:DeviationRule ;
+    rdfs:label "Rule 3: Auto-fix blockers" ;
+    rdfs:comment "Fix blocking issues immediately to continue. Blockers are things that prevent task completion (missing dependencies, wrong config, broken imports)." ;
+    gsd:rulePriority 3 ;
+    gsd:ruleAction "fix-immediately" ;
+    gsd:ruleTrigger "Something prevents completing current task" ;
+    .
+gsd:Rule4AskArchitectural a gsd:DeviationRule ;
+    rdfs:label "Rule 4: Ask about architectural" ;
+    rdfs:comment "STOP and ask user about architectural changes. These are significant structural modifications (new tables, new services, changing patterns) that affect system design." ;
+    gsd:rulePriority 4 ;
+    gsd:ruleAction "ask-user" ;
+    gsd:ruleTrigger "Fix requires significant structural modification" ;
+    .
+gsd:Rule5LogEnhancements a gsd:DeviationRule ;
+    rdfs:label "Rule 5: Log enhancements" ;
+    rdfs:comment "Log non-critical enhancements to ISSUES.md for later. These are nice-to-haves that would improve code but aren't essential now." ;
+    gsd:rulePriority 5 ;
+    gsd:ruleAction "log-for-later" ;
+    gsd:ruleTrigger "Improvement would enhance but isn't essential" ;
+    .
+
+gsd:StrategyFullyAutonomous a gsd:ExecutionStrategy ;
+    rdfs:label "fully autonomous" ;
+    rdfs:comment "Plan has no checkpoints. Single subagent executes entire plan with fresh 200k context. Main context used only for orchestration (~5%)." ;
+    gsd:strategyName "fully-autonomous" ;
+    gsd:usesSubagents true ;
+    .
+gsd:StrategySegmented a gsd:ExecutionStrategy ;
+    rdfs:label "segmented" ;
+    rdfs:comment "Plan has verify-only checkpoints. Execute in segments: subagent per autonomous segment, main context for checkpoints. Aggregate results at end." ;
+    gsd:strategyName "segmented" ;
+    gsd:usesSubagents true ;
+    .
+gsd:StrategyDecisionDependent a gsd:ExecutionStrategy ;
+    rdfs:label "decision dependent" ;
+    rdfs:comment "Plan has decision checkpoints. Execute entirely in main context because decision outcomes affect subsequent tasks. Quality maintained through small scope (2-3 tasks)." ;
+    gsd:strategyName "decision-dependent" ;
+    gsd:usesSubagents false ;
+    .
+
+gsd:CmdNewProject a gsd:Command ;
+    rdfs:label "/gsd:new-project" ;
+    rdfs:comment "Initialize a new project with deep context gathering. Creates PROJECT.md and config.json." ;
+    gsd:commandName "new-project" ;
+    gsd:createsEntity gsd:Project ;
+    .
+gsd:CmdResearchProject a gsd:Command ;
+    rdfs:label "/gsd:research-project" ;
+    rdfs:comment "Research domain ecosystem before creating roadmap. Creates research findings in .planning/research/." ;
+    gsd:commandName "research-project" ;
+    gsd:createsEntity gsd:Discovery ;
+    .
+gsd:CmdCreateRoadmap a gsd:Command ;
+    rdfs:label "/gsd:create-roadmap" ;
+    rdfs:comment "Create roadmap and state tracking for initialized project. Creates ROADMAP.md and STATE.md." ;
+    gsd:commandName "create-roadmap" ;
+    gsd:createsEntity gsd:Roadmap, gsd:State ;
+    .
+gsd:CmdDiscussPhase a gsd:Command ;
+    rdfs:label "/gsd:discuss-phase" ;
+    rdfs:comment "Help articulate vision for a phase before planning. Creates CONTEXT.md with user's vision." ;
+    gsd:commandName "discuss-phase" ;
+    gsd:argumentHint "[phase]" ;
+    gsd:createsEntity gsd:Context ;
+    .
+gsd:CmdResearchPhase a gsd:Command ;
+    rdfs:label "/gsd:research-phase" ;
+    rdfs:comment "Comprehensive ecosystem research for niche/complex domains. Creates DISCOVERY.md." ;
+    gsd:commandName "research-phase" ;
+    gsd:argumentHint "[phase]" ;
+    gsd:createsEntity gsd:Discovery ;
+    .
+gsd:CmdListPhaseAssumptions a gsd:Command ;
+    rdfs:label "/gsd:list-phase-assumptions" ;
+    rdfs:comment "Preview Claude's intended approach for a phase before planning. No files created." ;
+    gsd:commandName "list-phase-assumptions" ;
+    gsd:argumentHint "[phase]" ;
+    .
+gsd:CmdPlanPhase a gsd:Command ;
+    rdfs:label "/gsd:plan-phase" ;
+    rdfs:comment "Create detailed execution plan for a specific phase. Generates PLAN.md file(s)." ;
+    gsd:commandName "plan-phase" ;
+    gsd:argumentHint "[phase]" ;
+    gsd:createsEntity gsd:Plan ;
+    .
+gsd:CmdExecutePlan a gsd:Command ;
+    rdfs:label "/gsd:execute-plan" ;
+    rdfs:comment "Execute a PLAN.md file. Creates SUMMARY.md and updates STATE.md." ;
+    gsd:commandName "execute-plan" ;
+    gsd:argumentHint "[path-to-PLAN.md]" ;
+    gsd:createsEntity gsd:Summary ;
+    gsd:updatesEntity gsd:State, gsd:Roadmap ;
+    .
+gsd:CmdProgress a gsd:Command ;
+    rdfs:label "/gsd:progress" ;
+    rdfs:comment "Check project status and intelligently route to next action." ;
+    gsd:commandName "progress" ;
+    .
+gsd:CmdAddPhase a gsd:Command ;
+    rdfs:label "/gsd:add-phase" ;
+    rdfs:comment "Add new phase to end of current milestone." ;
+    gsd:commandName "add-phase" ;
+    gsd:argumentHint "[description]" ;
+    gsd:updatesEntity gsd:Roadmap ;
+    .
+gsd:CmdInsertPhase a gsd:Command ;
+    rdfs:label "/gsd:insert-phase" ;
+    rdfs:comment "Insert urgent work as decimal phase between existing phases." ;
+    gsd:commandName "insert-phase" ;
+    gsd:argumentHint "[after] [description]" ;
+    gsd:updatesEntity gsd:Roadmap ;
+    .
+gsd:CmdDiscussMilestone a gsd:Command ;
+    rdfs:label "/gsd:discuss-milestone" ;
+    rdfs:comment "Figure out what to build in the next milestone." ;
+    gsd:commandName "discuss-milestone" ;
+    .
+gsd:CmdNewMilestone a gsd:Command ;
+    rdfs:label "/gsd:new-milestone" ;
+    rdfs:comment "Create a new milestone with phases for an existing project." ;
+    gsd:commandName "new-milestone" ;
+    gsd:argumentHint "[name]" ;
+    gsd:createsEntity gsd:Milestone ;
+    gsd:updatesEntity gsd:Roadmap, gsd:State ;
+    .
+gsd:CmdCompleteMilestone a gsd:Command ;
+    rdfs:label "/gsd:complete-milestone" ;
+    rdfs:comment "Archive completed milestone and prepare for next version." ;
+    gsd:commandName "complete-milestone" ;
+    gsd:argumentHint "[version]" ;
+    gsd:updatesEntity gsd:Roadmap, gsd:State ;
+    .
+gsd:CmdPauseWork a gsd:Command ;
+    rdfs:label "/gsd:pause-work" ;
+    rdfs:comment "Create context handoff when pausing work mid-phase." ;
+    gsd:commandName "pause-work" ;
+    gsd:createsEntity gsd:ContinueHere ;
+    .
+gsd:CmdResumeWork a gsd:Command ;
+    rdfs:label "/gsd:resume-work" ;
+    rdfs:comment "Resume work from previous session with full context restoration." ;
+    gsd:commandName "resume-work" ;
+    gsd:updatesEntity gsd:State ;
+    .
+gsd:CmdConsiderIssues a gsd:Command ;
+    rdfs:label "/gsd:consider-issues" ;
+    rdfs:comment "Review deferred issues with codebase context." ;
+    gsd:commandName "consider-issues" ;
+    gsd:updatesEntity gsd:Issue ;
+    .
+gsd:CmdHelp a gsd:Command ;
+    rdfs:label "/gsd:help" ;
+    rdfs:comment "Show GSD command reference." ;
+    gsd:commandName "help" ;
+    .
