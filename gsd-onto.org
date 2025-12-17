@@ -1221,7 +1221,13 @@ gsd:mimeType a owl:DatatypeProperty ;
     .
 gsd:fileContent a owl:DatatypeProperty ;
     rdfs:label "file content" ;
-    rdfs:comment "The full content of the file as a string literal. For text files, stored directly; for binary, base64 encoded." ;
+    rdfs:comment "The full content of the file as a string literal. For text files, stored directly with Turtle escaping; for binary files, base64 encoded (indicated by gsd:contentEncoding 'base64')." ;
+    rdfs:domain gsd:File ;
+    rdfs:range xsd:string ;
+    .
+gsd:contentEncoding a owl:DatatypeProperty ;
+    rdfs:label "content encoding" ;
+    rdfs:comment "The encoding used for fileContent. If 'base64', the content is base64-encoded binary data. If absent or 'text', the content is plain text with Turtle escaping." ;
     rdfs:domain gsd:File ;
     rdfs:range xsd:string ;
     .
